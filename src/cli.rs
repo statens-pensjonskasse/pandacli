@@ -105,7 +105,7 @@ pub enum Kommandoer {
         #[clap(
             short = 'c',
             long = "antall",
-            help = "Vis antall forekomster foran hver verdi, i en tabell med overskriften 'antall  verdi'."
+            help = "Vis antall forekomster foran hver verdi, i en tabell med overskriften 'Antall  Verdi'."
         )]
         antall: bool,
     },

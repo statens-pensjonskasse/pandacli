@@ -263,7 +263,7 @@ mod tests {
         skriv_unike_verdier(&mut ut, &verdier, true).unwrap();
         assert_eq!(
             String::from_utf8(ut).unwrap(),
-            "antall  verdi\n     3  202501\n    12  202502\n"
+            "Antall  Verdi\n     3  202501\n    12  202502\n"
         );
     }
 
@@ -274,7 +274,7 @@ mod tests {
         skriv_unike_verdier(&mut ut, &verdier, true).unwrap();
         assert_eq!(
             String::from_utf8(ut).unwrap(),
-            "  antall  verdi\n       1  a\n12345678  b\n"
+            "  Antall  Verdi\n       1  a\n12345678  b\n"
         );
     }
 }

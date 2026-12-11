@@ -131,7 +131,7 @@ tilsvarer `zcat filer* | cut -d ";" -f <kolonne + 1> | sort | uniq`.
   nummeret pluss én.
 - **Alle linjer tas med**, også header-linja i hver fil, akkurat som med `cut`.
 - **`-c`/`--antall`** viser antall forekomster foran hver verdi, i en tabell
-  med overskriften `antall  verdi`, slik at antall og verdi er lette å skille
+  med overskriften `Antall  Verdi`, slik at antall og verdi er lette å skille
   også når verdiene er tall. Uten `-c` er utskriften lik `sort | uniq`.
 - **Sortering** skjer i byte-rekkefølge, som `LC_ALL=C sort`.
 - **Rader med for få kolonner** gir tom verdi.
@@ -146,7 +146,7 @@ Fant 3 headere:
 1: avtale
 2: periode
 $ pcli unike -c 2 data*.csv.gz
-antall  verdi
+Antall  Verdi
   1200  202501
   1187  202502
      4  periode
