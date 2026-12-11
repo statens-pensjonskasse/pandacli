@@ -86,6 +86,30 @@ pub enum Kommandoer {
         file_paths: Vec<String>,
     },
 
+    #[clap(name = "unike")]
+    #[command(
+        about = "Lister unike verdier i en gitt kolonne for alle rader i csv-fil(ene), støtter også gz komprimerte filer.",
+        long_about = "Lister unike verdier i en spesifisert kolonne (0-indeksert, samme nummer som 'pcli header' viser) for en eller flere CSV-filer. \
+                      Tilsvarer 'zcat filer* | cut -d \";\" -f <kolonne + 1> | sort | uniq': alle linjer tas med, også header-linja i hver fil. \
+                      Verdiene sorteres i byte-rekkefølge (som LC_ALL=C sort). Rader med for få kolonner gir tom verdi. \
+                      Filer som ikke kan leses rapporteres, er ikke med i resultatet, og gir exit-kode 1.",
+        after_help = "EKSEMPLER:\n  \
+                      pcli unike 2 fil.csv\n  \
+                      pcli unike 2 filer*.csv.gz\n  \
+                      pcli unike -c 0 *.csv"
+    )]
+    UnikeVerdier {
+        kolonne_nr: usize,
+        #[arg(required = true)]
+        file_paths: Vec<String>,
+        #[clap(
+            short = 'c',
+            long = "antall",
+            help = "Vis antall forekomster foran hver verdi, i en tabell med overskriften 'antall  verdi'."
+        )]
+        antall: bool,
+    },
+
     #[clap(name = "operasjoner")]
     #[command(
         about = "Finner hvor langt rutinefilen har kommet ved å sjekke antall handlinger som er gjennomført.",

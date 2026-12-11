@@ -1,10 +1,10 @@
-use flate2::read::GzDecoder;
 use indicatif::{ProgressBar, ProgressStyle};
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::error::Error;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::BufRead;
+
+use super::io_utils::aapne_fil_som_leser;
 
 pub struct Summering {
     /// Antall filer som ble summert uten feil (er med i `sum`).
@@ -189,26 +189,6 @@ fn summer_rad(
             "Kunne ikke parse verdi '{}' som et tall i '{}' linje {}.",
             kolonne_str, filsti, linjenr
         ))),
-    }
-}
-
-/// Returnerer en bufret leser for .csv og .gz filer.
-/// BufReader gir ~8 KB I/O-buffer; GzDecoder dekomprimerer underveis.
-/// Ingen av dem leser hele filen inn i minnet.
-fn aapne_fil_som_leser(filsti: &str) -> Result<Box<dyn BufRead>, Box<dyn Error>> {
-    if filsti.ends_with(".gz") {
-        let fil = File::open(filsti)
-            .map_err(|e| format!("Klarte ikke åpne filen '{}': {}", filsti, e))?;
-        Ok(Box::new(BufReader::new(GzDecoder::new(fil))))
-    } else if filsti.ends_with(".csv") {
-        let fil = File::open(filsti)
-            .map_err(|e| format!("Klarte ikke åpne filen '{}': {}", filsti, e))?;
-        Ok(Box::new(BufReader::new(fil)))
-    } else {
-        Err(Box::from(format!(
-            "Filen '{}' er ikke et støttet format.",
-            filsti
-        )))
     }
 }
 
