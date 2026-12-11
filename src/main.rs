@@ -12,6 +12,7 @@ use kommandoer::header::header;
 use kommandoer::operasjoner::operasjoner;
 use kommandoer::rutinefil_validering::rutinefil_valider;
 use kommandoer::summer_verdier::summer_verdier;
+use kommandoer::unike_verdier::{skriv_unike_verdier, unike_verdier};
 use kommandoer::velg_tilfeldig::velg_tilfeldig;
 use uuid::Uuid;
 
@@ -103,6 +104,31 @@ fn main() -> ExitCode {
                 false
             }
         },
+        cli::Kommandoer::UnikeVerdier {
+            kolonne_nr,
+            file_paths,
+            antall,
+        } => {
+            let resultat = unike_verdier(*kolonne_nr, file_paths);
+            for f in &resultat.feil {
+                eprintln!("❌ {}", f);
+            }
+
+            let stdout = std::io::stdout();
+            let mut ut = std::io::BufWriter::new(stdout.lock());
+            // Ignorerer skrivefeil som "broken pipe", f.eks. ved `pcli unike 0 *.csv | head`.
+            let _ = skriv_unike_verdier(&mut ut, &resultat.verdier, *antall);
+
+            if !resultat.feil.is_empty() {
+                eprintln!(
+                    "❌ {} av {} filer kunne ikke leses og er ikke med i resultatet.",
+                    resultat.feil.len(),
+                    resultat.feil.len() + resultat.antall_lest
+                );
+            }
+            resultat.feil.is_empty()
+        }
+
         cli::Kommandoer::Operasjoner { file_path, status } => {
             let result = operasjoner(file_path);
 

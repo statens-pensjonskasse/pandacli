@@ -1,4 +1,28 @@
+use flate2::read::GzDecoder;
+use std::error::Error;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
+
+/// Returnerer en bufret leser for .csv og .gz filer.
+/// BufReader gir ~8 KB I/O-buffer; GzDecoder dekomprimerer underveis.
+/// Ingen av dem leser hele filen inn i minnet.
+pub fn aapne_fil_som_leser(filsti: &str) -> Result<Box<dyn BufRead>, Box<dyn Error>> {
+    if filsti.ends_with(".gz") {
+        let fil = File::open(filsti)
+            .map_err(|e| format!("Klarte ikke åpne filen '{}': {}", filsti, e))?;
+        Ok(Box::new(BufReader::new(GzDecoder::new(fil))))
+    } else if filsti.ends_with(".csv") {
+        let fil = File::open(filsti)
+            .map_err(|e| format!("Klarte ikke åpne filen '{}': {}", filsti, e))?;
+        Ok(Box::new(BufReader::new(fil)))
+    } else {
+        Err(Box::from(format!(
+            "Filen '{}' er ikke et støttet format.",
+            filsti
+        )))
+    }
+}
 
 pub fn filen_er_ikke_json(filsti: &str) -> bool {
     let path = Path::new(filsti);

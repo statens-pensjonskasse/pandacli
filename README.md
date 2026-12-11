@@ -44,7 +44,8 @@ pcli <kommando> --help
 | `valider` | Validerer rutinefiler mot det `panda-orkestrering` støtter. Se [Validering av rutinefiler](#validering-av-rutinefiler). | `pcli valider *.json` |
 | `variabler` | Lister variablene som er definert i en rutinefil. | `pcli variabler fil.json` |
 | `summer` | Summerer en kolonne i én eller flere CSV-filer (`.csv` eller `.csv.gz`). Se [Summering av CSV-filer](#summering-av-csv-filer). | `pcli summer 2 *.csv.gz` |
-| `header` | Viser headerne i en CSV-fil med kolonneindeks. Nyttig for å finne riktig kolonne til `summer`. | `pcli header fil.csv` |
+| `unike` | Lister unike verdier i en kolonne i én eller flere CSV-filer, med `-c` for antall. Se [Unike verdier i CSV-filer](#unike-verdier-i-csv-filer). | `pcli unike 2 *.csv.gz` |
+| `header` | Viser headerne i en CSV-fil med kolonneindeks. Nyttig for å finne riktig kolonne til `summer` og `unike`. | `pcli header fil.csv` |
 | `operasjoner` | Viser hvor langt en kjøring har kommet, ut fra `operasjoner.log`. Med `-s` skrives kun `OK` eller `FEILET`. | `pcli operasjoner operasjoner.log -s` |
 | `filpartisjon` | Viser hvilken filpartisjon (1–271) et fødselsnummer eller en ID havner i. Bruker samme murmur-hash som tidsserie-lib. | `pcli filpartisjon 19060101002` |
 | `rnd` | Velger en tilfeldig verdi fra listen. | `pcli rnd a b c` |
@@ -119,6 +120,36 @@ $ pcli summer 1 a.csv bad.csv
 ❌ Kunne ikke parse verdi 'x' som et tall i 'bad.csv' linje 2.
 Summerte 1 filer med header 'beløp', sum: 15.50
 ❌ 1 av 2 filer kunne ikke summeres og er ikke med i summen.
+```
+
+## Unike verdier i CSV-filer
+`pcli unike <kolonne> <filer...>` lister de unike verdiene i én kolonne, og
+tilsvarer `zcat filer* | cut -d ";" -f <kolonne + 1> | sort | uniq`.
+
+- **Kolonnenummer er 0-indeksert**, slik som i `pcli header` og `pcli summer`.
+  Du kan altså bruke nummeret fra `pcli header` direkte, mens `cut` trenger
+  nummeret pluss én.
+- **Alle linjer tas med**, også header-linja i hver fil, akkurat som med `cut`.
+- **`-c`/`--antall`** viser antall forekomster foran hver verdi, i en tabell
+  med overskriften `Antall  Verdi`, slik at antall og verdi er lette å skille
+  også når verdiene er tall. Uten `-c` er utskriften lik `sort | uniq`.
+- **Sortering** skjer i byte-rekkefølge, som `LC_ALL=C sort`.
+- **Rader med for få kolonner** gir tom verdi.
+- Både `.csv` og `.gz` støttes, og filene leses parallelt og strømmes linje for linje.
+- **Feil i en fil** (f.eks. ukjent filtype) rapporteres. Fila er da ikke med i
+  resultatet, og exit-koden blir 1.
+
+```sh
+$ pcli header data.csv
+Fant 3 headere:
+0: personId
+1: avtale
+2: periode
+$ pcli unike -c 2 data*.csv.gz
+Antall  Verdi
+  1200  202501
+  1187  202502
+     4  periode
 ```
 
 ## Utvikling
