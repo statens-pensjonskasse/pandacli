@@ -45,6 +45,7 @@ pcli <kommando> --help
 | `variabler` | Lister variablene som er definert i en rutinefil. | `pcli variabler fil.json` |
 | `summer` | Summerer en kolonne i én eller flere CSV-filer (`.csv` eller `.csv.gz`). Se [Summering av CSV-filer](#summering-av-csv-filer). | `pcli summer 2 *.csv.gz` |
 | `unike` | Lister unike verdier i en kolonne i én eller flere CSV-filer, med `-c` for antall. Se [Unike verdier i CSV-filer](#unike-verdier-i-csv-filer). | `pcli unike 2 *.csv.gz` |
+| `diff` | Sammenligner CSV-filer (også gz) mellom to mapper eller to filer, f.eks. resultatet av to versjoner av en batch. Se [Sammenligning av CSV-filer](#sammenligning-av-csv-filer). | `pcli diff -i 3 gammel/ ny/` |
 | `header` | Viser headerne i en CSV-fil med kolonneindeks. Nyttig for å finne riktig kolonne til `summer` og `unike`. | `pcli header fil.csv` |
 | `operasjoner` | Viser hvor langt en kjøring har kommet, ut fra `operasjoner.log`. Med `-s` skrives kun `OK` eller `FEILET`. | `pcli operasjoner operasjoner.log -s` |
 | `filpartisjon` | Viser hvilken filpartisjon (1–271) et fødselsnummer eller en ID havner i. Bruker samme murmur-hash som tidsserie-lib. | `pcli filpartisjon 19060101002` |
@@ -150,6 +151,51 @@ Antall  Verdi
   1200  202501
   1187  202502
      4  periode
+```
+
+## Sammenligning av CSV-filer
+`pcli diff <venstre> <høyre>` sammenligner CSV-filer i to mapper, eller to
+enkeltfiler. Det er laget for å sjekke at en ny versjon av en batch gir samme
+resultat som den forrige, f.eks. etter en refaktorering.
+
+- **Filene pares på navn.** UUID-er i filnavnet og `.gz` ignoreres, så
+  `fil1-<uuid>.csv.gz` pares med `fil1-<annen uuid>.csv.gz`. Kun `.csv`- og
+  `.gz`-filer tas med; andre filer (f.eks. logger) hoppes over. Filer som bare
+  finnes i én av mappene rapporteres.
+- **Innholdet sammenlignes utpakket**, så ulik gzip-header (tidsstempel,
+  filnavn) gir ikke utslag. `\r\n` og `\n` regnes som like.
+- **Rekkefølgen på radene ignoreres** som standard, siden batcher som skriver
+  parallelt kan gi ulik rekkefølge. Duplikater telles, så en rad som finnes to
+  ganger i den ene fila og én gang i den andre er en forskjell. Med
+  `-s`/`--streng-rekkefolge` må radene stå i samme rekkefølge, og forskjeller
+  vises per linjenummer.
+- **`-i`/`--ignorer-kolonne 3,7`** hopper over kolonner som naturlig er ulike
+  mellom kjøringer, f.eks. kjøretidspunkt eller batch-ID. Kolonnene er
+  0-indeksert, som i `pcli header`.
+- **For ulike filer** vises antall rader som bare finnes på hver side, med
+  inntil 5 eksempelrader og linjenummer (endres med `-m`/`--maks`).
+- **Oppsummering per filtype:** filene grupperes på navnet uten tall, UUID og
+  filendelse, så `hbf_stat_noe12-<uuid>.csv.gz` hører til gruppa
+  `hbf_stat_noe`. Hver gruppe får én linje, f.eks.
+  `✅ Alle 271 hbf_stat_noe filer er like.` eller
+  `❌ 270 av 271 feilmelding filer er like.`
+- **Exit-kode** er 0 hvis alle filene er like, og 1 hvis noen er ulike, mangler
+  i én av mappene eller ikke kan leses.
+- Filene leses parallelt og strømmes linje for linje. Radene lagres kun som
+  hash, og bare fra første avvik, så like filer bruker nesten ikke minne.
+
+```sh
+$ pcli diff -i 3 gammel/ ny/
+Ignorerer kolonne 3.
+❌ fil42-cba4eae8-....csv.gz er ulik (201 rader i 'gammel/', 201 rader i 'ny/'):
+   1 rad finnes bare i 'gammel/':
+     - linje 18: 4217;3;221.50;2026-12-01T10:00
+   1 rad finnes bare i 'ny/':
+     + linje 114: 4217;3;221.51;2026-12-14T09:12
+❌ fil200-cb678e89-....csv.gz finnes bare i 'gammel/'.
+❌ 269 av 271 fil filer er like.
+Sammenlignet 270 filpar: 269 like, 1 ulike.
+1 fil finnes bare i 'gammel/'.
 ```
 
 ## Utvikling
