@@ -174,6 +174,11 @@ resultat som den forrige, f.eks. etter en refaktorering.
   0-indeksert, som i `pcli header`.
 - **For ulike filer** vises antall rader som bare finnes på hver side, med
   inntil 5 eksempelrader og linjenummer (endres med `-m`/`--maks`).
+- **Oppsummering per filtype:** filene grupperes på navnet uten tall, UUID og
+  filendelse, så `hbf_stat_noe12-<uuid>.csv.gz` hører til gruppa
+  `hbf_stat_noe`. Hver gruppe får én linje, f.eks.
+  `✅ Alle 271 hbf_stat_noe filer er like.` eller
+  `❌ 270 av 271 feilmelding filer er like.`
 - **Exit-kode** er 0 hvis alle filene er like, og 1 hvis noen er ulike, mangler
   i én av mappene eller ikke kan leses.
 - Filene leses parallelt og strømmes linje for linje. Radene lagres kun som
@@ -188,6 +193,7 @@ Ignorerer kolonne 3.
    1 rad finnes bare i 'ny/':
      + linje 114: 4217;3;221.51;2026-12-14T09:12
 ❌ fil200-cb678e89-....csv.gz finnes bare i 'gammel/'.
+❌ 269 av 271 fil filer er like.
 Sammenlignet 270 filpar: 269 like, 1 ulike.
 1 fil finnes bare i 'gammel/'.
 ```

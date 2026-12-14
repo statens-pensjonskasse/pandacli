@@ -576,12 +576,15 @@ pub fn skriv_rapport(
 
     let sammenlignet = like + ulike + lesefeil;
     let alt_likt = ulike + bare_v + bare_h + lesefeil == 0 && feil.is_empty();
-    if alt_likt {
-        if sammenlignet == 1 {
+    // Ved to enkeltfiler sier detaljene alt; gruppe- og totallinjer blir bare støy.
+    if resultater.len() == 1 && feil.is_empty() {
+        if alt_likt {
             writeln!(ut, "✅ Filene er like.")?;
-        } else {
-            writeln!(ut, "✅ Alle {} filene er like.", sammenlignet)?;
         }
+        return Ok(());
+    }
+    skriv_grupper(ut, resultater)?;
+    if alt_likt {
         return Ok(());
     }
     write!(
@@ -598,6 +601,52 @@ pub fn skriv_rapport(
     }
     if bare_h > 0 {
         writeln!(ut, "{} finnes bare i '{}'.", filer(bare_h), hoyre)?;
+    }
+    Ok(())
+}
+
+/// Navnet på gruppa en fil hører til: filnavnet uten UUID, filendelse og
+/// avsluttende tall og skilletegn. `hbf_stat_noe12-<uuid>.csv.gz` gir `hbf_stat_noe`.
+fn gruppenavn(navn: &str) -> String {
+    let normalisert = normaliser_filnavn(navn);
+    let uten_endelse = normalisert.strip_suffix(".csv").unwrap_or(&normalisert);
+    let gruppe = uten_endelse
+        .trim_end_matches(|c: char| c.is_ascii_digit() || matches!(c, '-' | '_' | '.' | '*'));
+    if gruppe.is_empty() {
+        uten_endelse.to_string()
+    } else {
+        gruppe.to_string()
+    }
+}
+
+/// Skriver én oppsummeringslinje per gruppe av filer, i rekkefølgen gruppene
+/// først dukker opp (filene er allerede sortert på navn).
+fn skriv_grupper(ut: &mut impl Write, resultater: &[Resultat]) -> io::Result<()> {
+    let mut grupper: Vec<(String, u64, u64)> = Vec::new();
+    for r in resultater {
+        let navn = gruppenavn(&r.navn);
+        let indeks = match grupper.iter().position(|(g, _, _)| *g == navn) {
+            Some(i) => i,
+            None => {
+                grupper.push((navn, 0, 0));
+                grupper.len() - 1
+            }
+        };
+        grupper[indeks].1 += 1;
+        if r.status == Status::Like {
+            grupper[indeks].2 += 1;
+        }
+    }
+
+    for (gruppe, totalt, like) in grupper {
+        let ord = if totalt == 1 { "fil" } else { "filer" };
+        if like == totalt && totalt == 1 {
+            writeln!(ut, "✅ 1 {} fil er lik.", gruppe)?;
+        } else if like == totalt {
+            writeln!(ut, "✅ Alle {} {} filer er like.", totalt, gruppe)?;
+        } else {
+            writeln!(ut, "❌ {} av {} {} {} er like.", like, totalt, gruppe, ord)?;
+        }
     }
     Ok(())
 }
@@ -980,9 +1029,78 @@ mod tests {
              1 rad finnes bare i 'ny':\n     \
              + linje 3: 1;6\n\
              ❌ fil3.csv finnes bare i 'ny'.\n\
+             ❌ 1 av 3 fil filer er like.\n\
              Sammenlignet 2 filpar: 1 like, 1 ulike.\n\
              1 fil finnes bare i 'ny'.\n"
         );
+    }
+
+    #[test]
+    fn gruppenavn_uten_tall_uuid_og_endelse() {
+        assert_eq!(
+            gruppenavn("hbf_stat_noe12-d9f47a69-e85e-42a0-9686-151835f38acb.csv.gz"),
+            "hbf_stat_noe"
+        );
+        assert_eq!(gruppenavn("feilmelding_271.csv"), "feilmelding");
+        assert_eq!(gruppenavn("data.csv"), "data");
+        assert_eq!(gruppenavn("2025.csv"), "2025");
+    }
+
+    #[test]
+    fn rapport_per_gruppe_når_alt_er_likt() {
+        let mut resultater = Vec::new();
+        for i in 1..=3 {
+            resultater.push(Resultat {
+                navn: format!("hbf_stat_noe{}.csv.gz", i),
+                status: Status::Like,
+            });
+            resultater.push(Resultat {
+                navn: format!("feilmelding{}.csv.gz", i),
+                status: Status::Like,
+            });
+        }
+        resultater.push(Resultat {
+            navn: "oppsummering.csv".into(),
+            status: Status::Like,
+        });
+        let mut ut = Vec::new();
+        skriv_rapport(&mut ut, &resultater, &[], "v", "h", &standard()).unwrap();
+        assert_eq!(
+            String::from_utf8(ut).unwrap(),
+            "✅ Alle 3 hbf_stat_noe filer er like.\n\
+             ✅ Alle 3 feilmelding filer er like.\n\
+             ✅ 1 oppsummering fil er lik.\n"
+        );
+    }
+
+    #[test]
+    fn rapport_for_to_ulike_enkeltfiler_har_ingen_oppsummering() {
+        let resultater = vec![Resultat {
+            navn: "fil2.csv".into(),
+            status: Status::Ulike(Forskjell {
+                rader_venstre: 1,
+                rader_hoyre: 1,
+                detaljer: Detaljer::Uordnet {
+                    bare_venstre: 1,
+                    bare_hoyre: 1,
+                    eksempler_venstre: vec![linje(1, "a")],
+                    eksempler_hoyre: vec![linje(1, "b")],
+                },
+            }),
+        }];
+        let mut ut = Vec::new();
+        skriv_rapport(
+            &mut ut,
+            &resultater,
+            &[],
+            "fil2.csv",
+            "fil3.csv",
+            &standard(),
+        )
+        .unwrap();
+        let tekst = String::from_utf8(ut).unwrap();
+        assert!(!tekst.contains("Sammenlignet"), "{}", tekst);
+        assert!(!tekst.contains("av 1"), "{}", tekst);
     }
 
     #[test]
