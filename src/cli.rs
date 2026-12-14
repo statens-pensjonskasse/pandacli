@@ -110,6 +110,50 @@ pub enum Kommandoer {
         antall: bool,
     },
 
+    #[clap(name = "diff")]
+    #[command(
+        about = "Sammenligner CSV-filer (også gz) mellom to mapper eller to filer, f.eks. resultatet av to versjoner av en batch.",
+        long_about = "Sammenligner CSV-filer (.csv eller .gz) i to mapper, eller to enkeltfiler. Filene i mappene pares på filnavn, \
+                      der UUID-er i navnet og .gz ignoreres, slik at 'fil1-<uuid>.csv.gz' pares med 'fil1-<annen uuid>.csv.gz'. \
+                      Filer som bare finnes i den ene mappa rapporteres. Innholdet sammenlignes utpakket, så ulik gzip-header gir ikke utslag. \
+                      Som standard ignoreres rekkefølgen på radene (duplikater telles), siden batcher som skriver parallelt kan gi ulik rekkefølge. \
+                      For ulike filer vises antall rader som bare finnes på hver side, med noen eksempelrader og linjenummer.",
+        after_help = "EKSEMPLER:\n  \
+                      pcli diff gammel/ ny/\n  \
+                      pcli diff --ignorer-kolonne 3,7 gammel/ ny/\n  \
+                      pcli diff --streng-rekkefolge gammel/fil1.csv.gz ny/fil1.csv.gz\n\n\
+                      EXIT-KODE:\n  \
+                      0 hvis alle filene er like, 1 hvis noen er ulike, mangler i én av mappene eller ikke kan leses."
+    )]
+    Diff {
+        #[arg(help = "Mappe eller fil med forventet resultat, f.eks. fra forrige versjon.")]
+        venstre: String,
+        #[arg(help = "Mappe eller fil som skal sammenlignes med den første.")]
+        hoyre: String,
+        #[clap(
+            short = 'i',
+            long = "ignorer-kolonne",
+            value_delimiter = ',',
+            value_name = "KOLONNER",
+            help = "Kolonner (0-indeksert, som i 'pcli header') som ikke skal sammenlignes, f.eks. kjøretidspunkt eller batch-ID. Kommaseparert, f.eks. 3,7."
+        )]
+        ignorer_kolonne: Vec<usize>,
+        #[clap(
+            short = 's',
+            long = "streng-rekkefolge",
+            alias = "streng-rekkefølge",
+            help = "Krev at radene står i samme rekkefølge, og vis forskjeller per linjenummer."
+        )]
+        streng_rekkefolge: bool,
+        #[clap(
+            short = 'm',
+            long = "maks",
+            default_value_t = 5,
+            help = "Maks antall eksempelrader som vises per side for hver ulik fil."
+        )]
+        maks: usize,
+    },
+
     #[clap(name = "operasjoner")]
     #[command(
         about = "Finner hvor langt rutinefilen har kommet ved å sjekke antall handlinger som er gjennomført.",

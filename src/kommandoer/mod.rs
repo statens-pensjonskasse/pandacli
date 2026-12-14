@@ -1,4 +1,5 @@
 // Filnavnet på filer som representerer kommandoer i systemet
+pub mod diff;
 pub mod header;
 pub(crate) mod io_utils;
 pub mod operasjoner;

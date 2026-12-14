@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use crate::kommandoer::panda_murmur::panda_murmur;
 use crate::kommandoer::rutinefil_variabler::rutinefil_variabler;
+use kommandoer::diff::{Innstillinger, kjor_diff};
 use kommandoer::header::header;
 use kommandoer::operasjoner::operasjoner;
 use kommandoer::rutinefil_validering::rutinefil_valider;
@@ -127,6 +128,17 @@ fn main() -> ExitCode {
                 );
             }
             resultat.feil.is_empty()
+        }
+
+        cli::Kommandoer::Diff {
+            venstre,
+            hoyre,
+            ignorer_kolonne,
+            streng_rekkefolge,
+            maks,
+        } => {
+            let inn = Innstillinger::new(ignorer_kolonne.clone(), *streng_rekkefolge, *maks);
+            kjor_diff(venstre, hoyre, &inn)
         }
 
         cli::Kommandoer::Operasjoner { file_path, status } => {
